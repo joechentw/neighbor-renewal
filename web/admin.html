@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>管理後台｜防災重建資訊站</title>
+<style>
+  :root {
+    --ink: #1d2a2c; --ink-2: #5b6a6c; --muted: #7a8789; --bg: #f6f3ec; --paper: #fff;
+    --line: #e7e3da; --axis: #c9c4b8; --brand: #0f5e5a; --brand-2: #e6f1ef; --accent: #d9682b;
+    --s1: #0f5e5a;                       /* 單一系列 */
+    --d1: #0f5e5a; --d2: #5fa89d; --d3: #dedad2; --d4: #ee9a6a; --d5: #c9541c;   /* 態度：願意 ←→ 不願意 */
+    --g0: #ebe7df; --g1: #9fcbc3; --g2: #0f5e5a;   /* 各戶參與：未登記 → 已填問卷 */
+    --radius: 14px; --shadow: 0 1px 2px rgba(29,42,44,.06), 0 4px 14px rgba(29,42,44,.06);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+         color: var(--ink); background: var(--bg); line-height: 1.6; font-size: 15px; }
+  header { background: var(--brand); color: #fff; padding: 14px 20px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 1.1rem; }
+  header .sub { font-size: .8rem; opacity: .85; }
+  header .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hbtn { border: 1px solid rgba(255,255,255,.55); background: transparent; color: #fff; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .85rem; cursor: pointer; text-decoration: none; }
+  main { max-width: 1120px; margin: 0 auto; padding: 18px 16px 48px; }
+  .demo { background: #fff6d6; color: #6b5200; border: 1px solid #f0e2a8; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: .88rem; }
+  .filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 14px; }
+  .seg { display: inline-flex; background: var(--paper); border-radius: 999px; padding: 3px; box-shadow: var(--shadow); }
+  .seg button { white-space: nowrap; border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; font: inherit; cursor: pointer; color: var(--ink-2); }
+  .seg button[aria-pressed=true] { background: var(--brand); color: #fff; }
+  .grid { display: grid; gap: 14px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 860px) { .g4 { grid-template-columns: 1fr 1fr; } .g2 { grid-template-columns: 1fr; } }
+  .card { background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+  .card h2 { margin: 0 0 2px; font-size: 1rem; }
+  .card .cap { margin: 0 0 14px; font-size: .82rem; color: var(--muted); }
+  .tile .lab { font-size: .82rem; color: var(--ink-2); }
+  .tile .val { font-size: 1.9rem; font-weight: 650; line-height: 1.2; margin-top: 4px; }
+  .tile .val small { font-size: .9rem; font-weight: 500; color: var(--muted); }
+  .tile .note { font-size: .78rem; color: var(--muted); }
+  .hero { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
+  @media (max-width: 700px) { .hero { grid-template-columns: 1fr; } }
+  .hero .big { font-size: 3.4rem; font-weight: 650; line-height: 1; }
+  .hero .big small { font-size: 1.2rem; font-weight: 500; color: var(--muted); }
+  .meter { height: 14px; border-radius: 999px; background: var(--brand-2); position: relative; overflow: visible; margin: 10px 0 6px; }
+  .meter > i { display: block; height: 100%; border-radius: 999px; background: var(--s1); }
+  .meter .goal { position: absolute; top: -6px; bottom: -6px; right: 0; border-right: 1.5px dashed var(--ink-2); }
+  .warnbox { margin-top: 8px; font-size: .82rem; color: #7a3a12; background: #fbeadf; border-radius: 8px; padding: 8px 10px; }
+
+  /* 橫條圖 */
+  .bars { display: grid; grid-template-columns: minmax(90px, 38%) 1fr; gap: 8px 12px; align-items: center; }
+  .bars .lab { font-size: .85rem; color: var(--ink); text-align: right; line-height: 1.3; }
+  .bars .track { position: relative; height: 24px; display: flex; align-items: center; }
+  .bars .bar { height: 18px; background: var(--s1); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .bars .num { margin-left: 8px; font-size: .82rem; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .baseline { border-left: 1px solid var(--axis); }
+
+  /* 態度分段長條 */
+  .stack-row { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; margin-bottom: 10px; }
+  .stack-row .lab { font-size: .85rem; text-align: right; line-height: 1.25; }
+  .stack-row .lab small { display: block; color: var(--muted); font-size: .75rem; }
+  .stack { display: flex; gap: 2px; height: 28px; }
+  .stack > span { display: flex; align-items: center; padding: 0 6px; border-radius: 4px; font-size: .75rem; font-weight: 600; white-space: nowrap; overflow: visible; min-width: 0; cursor: default; }
+  .stack .empty { color: var(--muted); font-size: .8rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .8rem; color: var(--ink-2); margin: 4px 0 14px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+  /* 各戶 */
+  .units { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .bld h3 { margin: 0 0 8px; font-size: .9rem; }
+  .cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; }
+  .cell { padding: 6px 4px; border-radius: 4px; font-size: .75rem; text-align: center; background: var(--g0); color: var(--ink); }
+  .cell.s1 { background: var(--g1); }
+  .cell.s2 { background: var(--g2); color: #fff; }
+
+  .changes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .changes div { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+  .changes b { display: block; font-size: 1.5rem; font-weight: 650; }
+  .changes span { font-size: .8rem; color: var(--ink-2); }
+
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .list li:last-child { border-bottom: 0; }
+  .list .m { font-size: .78rem; color: var(--muted); }
+  details.tbl { margin-top: 10px; font-size: .82rem; }
+  details.tbl summary { cursor: pointer; color: var(--brand); }
+  table { border-collapse: collapse; width: 100%; margin-top: 6px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  th { color: var(--ink-2); font-weight: 600; }
+
+  .login { max-width: 380px; margin: 80px auto; }
+  .login input { width: 100%; font: inherit; padding: 12px; border-radius: 10px; border: 1.5px solid var(--line); margin: 10px 0; }
+  .btn { font: inherit; border: 0; border-radius: 10px; padding: 12px 18px; background: var(--brand); color: #fff; font-weight: 600; cursor: pointer; width: 100%; }
+  .err { color: #b3261e; font-size: .85rem; min-height: 1.2em; }
+  #tip { position: fixed; z-index: 99; pointer-events: none; background: #1d2a2c; color: #fff; font-size: .8rem; padding: 6px 10px; border-radius: 8px; max-width: 260px; }
+  .sect { margin: 22px 0 10px; font-size: .8rem; font-weight: 700; letter-spacing: .06em; color: var(--brand); }
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="title">管理後台</h1><div class="sub" id="sub"></div></div>
+  <div class="acts" id="acts" hidden>
+    <button class="hbtn" id="reload" type="button">重新整理</button>
+    <a class="hbtn" id="sheetLink" target="_blank" rel="noopener" hidden>打開試算表</a>
+    <button class="hbtn" id="logout" type="button">登出</button>
+  </div>
+</header>
+<main id="main"></main>
+<div id="tip" hidden></div>
+
+<script src="config.js"></script>
+<script src="content.js"></script>
+<script>
+(function () {
+  "use strict";
+  const C = window.APP_CONFIG, T = window.APP_CONTENT;
+  const DEMO = !C.apiUrl;
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const Q = Object.fromEntries(T.survey.map((q) => [q.id, q]));
+  const ATT = Q.attitude.options;                       // 非常願意 … 非常不願意
+  const ATT_COLOR = ["var(--d1)", "var(--d2)", "var(--d3)", "var(--d4)", "var(--d5)"];
+  const ATT_INK = ["#fff", "#0b0b0b", "#0b0b0b", "#0b0b0b", "#fff"];
+  const KEY = "nr_admin_key";
+  let DATA = null, FILTER = "all";
+
+  $("#title").textContent = `管理後台・${C.communityName}`;
+
+  /* ---------- 戶別清單（與前台相同規則） ---------- */
+  const UNITS = (() => {
+    if (Array.isArray(C.units) && C.units.length) return C.units.map((l) => { const m = String(l).match(/^(.+?棟)/); return { label: String(l), building: m ? m[1] : String(l).split(/\s+/)[0] }; });
+    const out = [];
+    (C.buildings || []).forEach((b) => { for (let f = 1; f <= b.floors; f++) for (let u = 1; u <= b.unitsPerFloor; u++) out.push({ building: b.name, label: `${b.name} ${f}樓` + (b.unitsPerFloor > 1 ? `之${u}` : "") }); });
+    return out;
+  })();
+  const BUILDINGS = [...new Set(UNITS.map((u) => u.building))];
+  const TOTAL_HH = C.totalHouseholds || UNITS.length;
+  const need = Math.floor((C.totalOwners || 0) * (C.consentRule === "1/2" ? 0.5 : 0.75)) + 1;
+  const ruleLabel = C.consentRule === "1/2" ? "1/2" : "3/4";
+
+  /* ---------- 取資料 ---------- */
+  async function fetchAdmin(key) {
+    if (DEMO) return demoData();
+    const r = await fetch(C.apiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "admin", key }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || "讀取失敗");
+    return j.data;
+  }
+
+  /* 示範資料：模擬 40 戶社區，加上這台電腦在前台示範模式填過的內容 */
+  function demoData() {
+    let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    const pick = (a) => a[Math.floor(rnd() * a.length)];
+    const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString(); };
+    const regs = [], surveys = [], signups = [], questions = [];
+    UNITS.forEach((u, i) => {
+      if (rnd() < 0.3) return;
+      const people = rnd() < 0.2 ? 2 : 1;
+      for (let p = 0; p < people; p++) {
+        const uid = "Wdemo" + i + "_" + p;
+        const role = rnd() < 0.78 ? "所有權人" : pick(["所有權人的家人", "租客", "店面經營者"]);
+        const learn = rnd() < 0.8, ours = learn && rnd() < 0.85, quiz = rnd() < 0.6;
+        const nSurvey = ours && rnd() < 0.78 ? (rnd() < 0.3 ? 2 : 1) : 0;
+        const nSign = nSurvey && rnd() < 0.5 ? 1 : 0;
+        regs.push({ uid, 登記時間: day(30 - i % 20), 最後活動: day(i % 6), 棟別: u.building, 戶別: u.label, 身分: role, 來源: rnd() < .7 ? "LINE" : "網頁",
+          看完介紹: learn ? "是" : "", 看過社區狀況: ours ? "是" : "", 測驗成績: quiz ? `${6 + Math.floor(rnd() * 5)}/10` : "", 問卷次數: nSurvey, 報名次數: nSign });
+        const base = Math.min(4, Math.floor(rnd() * 4.2) + (u.building === "D棟" ? 1 : 0));
+        for (let k = 0; k < nSurvey; k++) {
+          const att = k === 0 ? Math.min(4, base + (nSurvey > 1 ? 1 : 0)) : base;
+          const shuffled = Q.concerns.options.slice(0, 9).sort(() => rnd() - .5);
+          surveys.push({ 時間: day(nSurvey > 1 && k === 0 ? 20 : 3 + (i % 5)), uid, 棟別: u.building, 戶別: u.label, 身分: role,
+            attitude: ATT[att], knowResult: pick(Q.knowResult.options),
+            concerns: shuffled.slice(0, 1 + Math.floor(rnd() * 3)).join("；"),
+            wants: Q.wants.options.slice(0, 7).sort(() => rnd() - .5).slice(0, 2 + Math.floor(rnd() * 2)).join("；"),
+            approach: pick(Q.approach.options), format: Q.format.options.slice(0, 4).sort(() => rnd() - .5).slice(0, 2).join("；"),
+            comment: rnd() < 0.25 ? pick(["希望先知道每戶大概可以分回多少坪。", "家裡有長輩行動不便，搬遷是最大的問題。", "想知道建商怎麼選，有沒有比較的方式。", "一樓店面停業期間的補償要講清楚。", "支持重建，地震的時候真的很怕。"]) : "" });
+        }
+        if (nSign) signups.push({ 時間: day(2), uid, 說明會id: "E1", 說明會名稱: "第一場說明會：防災型都更是什麼？", 戶別: u.label, 稱呼: pick(["", "王太太", "陳先生", "林小姐", ""]), 人數: 1 + (rnd() < .3 ? 1 : 0) });
+      }
+    });
+    ["施工期間大概要搬出去多久？", "重建後的管理費會不會變很貴？", "如果有人一直不同意怎麼辦？"].forEach((q, i) => questions.push({ 時間: day(i + 1), 問題: q, 棟別: "", 回答: "", 公開: "" }));
+    // 加上本機前台示範模式的資料
+    try {
+      const db = JSON.parse(localStorage.getItem("nr_demo_db")) || {};
+      Object.values(db.regs || {}).forEach((r) => regs.push({ uid: r.uid, 登記時間: r.at, 最後活動: r.at, 棟別: r.building, 戶別: r.unit, 身分: r.role, 來源: r.source,
+        看完介紹: r.progress && r.progress.learnDone ? "是" : "", 看過社區狀況: r.progress && r.progress.oursSeen ? "是" : "", 測驗成績: "", 問卷次數: (db.surveys || []).filter((x) => x.uid === r.uid).length, 報名次數: (db.signups || []).filter((x) => x.uid === r.uid).length }));
+      (db.tracks || []).forEach((t) => { const r = regs.find((x) => x.uid === t.uid); if (!r) return; if (t.event === "learn_done") r.看完介紹 = "是"; if (t.event === "ours_seen") r.看過社區狀況 = "是"; if (t.event === "quiz_done") r.測驗成績 = t.value; });
+      (db.surveys || []).forEach((x) => { const o = { 時間: x.at, uid: x.uid, 棟別: x.building, 戶別: x.unit, 身分: x.role }; Object.entries(x.answers || {}).forEach(([k, v]) => { o[k] = Array.isArray(v) ? v.join("；") : v; }); surveys.push(o); });
+      (db.signups || []).forEach((x) => signups.push({ 時間: x.at, uid: x.uid, 說明會id: x.eventId, 說明會名稱: x.eventTitle, 戶別: x.unit, 稱呼: x.name, 人數: x.count }));
+      (db.questions || []).forEach((x) => questions.push({ 時間: x.at, 問題: x.question, 棟別: x.building, 回答: "", 公開: "" }));
+    } catch (e) { /* ignore */ }
+    return { regs, surveys, questions, signups, events: [], spreadsheetUrl: "" };
+  }
+
+  /* ---------- 登入 ---------- */
+  function showLogin(msg) {
+    $("#acts").hidden = true;
+    $("#main").innerHTML = `
+      <div class="card login">
+        <h2>管理後台登入</h2>
+        <p class="cap">輸入執行 setup 時產生的管理密碼（ADMIN_KEY）。</p>
+        <input type="password" id="pw" autocomplete="current-password" placeholder="管理密碼">
+        <div class="err" id="pwErr">${esc(msg || "")}</div>
+        <button class="btn" id="pwBtn" type="button">登入</button>
+      </div>`;
+    const go = async () => {
+      const k = $("#pw").value.trim();
+      if (!k) return;
+      $("#pwBtn").disabled = true; $("#pwBtn").textContent = "讀取中…";
+      try { DATA = await fetchAdmin(k); sessionStorage.setItem(KEY, k); render(); }
+      catch (e) { showLogin(e.message === "密碼錯誤" ? "密碼錯誤，請再試一次。" : "讀取失敗：" + e.message); }
+    };
+    $("#pwBtn").addEventListener("click", go);
+    $("#pw").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  }
+
+  async function load() {
+    const k = sessionStorage.getItem(KEY);
+    if (!DEMO && !k) return showLogin();
+    $("#main").innerHTML = `<p class="cap">讀取中…</p>`;
+    try { DATA = await fetchAdmin(k); render(); }
+    catch (e) { sessionStorage.removeItem(KEY); showLogin(e.message === "密碼錯誤" ? "請重新登入。" : "讀取失敗：" + e.message); }
+  }
+
+  /* ---------- 計算 ---------- */
+  const split = (v) => String(v || "").split("；").map((s) => s.trim()).filter(Boolean);
+  const isOwner = (r) => r.身分 === "所有權人";
+  function latestBy(rows) {
+    const m = new Map();
+    rows.slice().sort((a, b) => new Date(a.時間) - new Date(b.時間)).forEach((r) => m.set(r.uid, r));
+    return [...m.values()];
+  }
+  function firstBy(rows) {
+    const m = new Map();
+    rows.slice().sort((a, b) => new Date(a.時間) - new Date(b.時間)).forEach((r) => { if (!m.has(r.uid)) m.set(r.uid, r); });
+    return m;
+  }
+  function counts(rows, key, options, multi) {
+    const c = Object.fromEntries(options.map((o) => [o, 0]));
+    rows.forEach((r) => (multi ? split(r[key]) : [r[key]]).forEach((v) => { if (v) c[v] = (c[v] || 0) + 1; }));
+    return c;
+  }
+
+  /* ---------- 元件 ---------- */
+  function barList(obj, opts) {
+    opts = opts || {};
+    let entries = Object.entries(obj);
+    if (opts.sort) entries.sort((a, b) => b[1] - a[1]);
+    const max = Math.max(1, ...entries.map((e) => e[1]));
+    const denom = opts.denom;
+    return `<div class="bars">${entries.map(([k, v]) => {
+      const pct = denom ? Math.round((v / denom) * 100) : null;
+      return `<div class="lab">${esc(k)}</div>
+        <div class="track baseline" data-tip="${esc(k)}：${v} ${opts.unit || "人"}${pct != null ? `（${pct}%）` : ""}" tabindex="0">
+          <div class="bar" style="width:${(v / max) * 82}%"></div><span class="num">${v}</span></div>`;
+    }).join("")}</div>
+    <details class="tbl"><summary>表格</summary><table><tr><th>項目</th><th>${opts.unit || "人"}數</th>${denom ? "<th>比例</th>" : ""}</tr>
+      ${entries.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td>${denom ? `<td>${Math.round((v / denom) * 100)}%</td>` : ""}</tr>`).join("")}</table></details>`;
+  }
+
+  function stackRow(label, sub, rows) {
+    const c = counts(rows, "attitude", ATT);
+    const n = rows.length;
+    const parts = ATT.map((a, i) => ({ a, i, v: c[a] })).filter((p) => p.v > 0);
+    return `<div class="stack-row"><div class="lab">${esc(label)}<small>${sub}</small></div>
+      <div class="stack" role="img" aria-label="${esc(label)}：${ATT.map((a) => `${a} ${c[a]} 人`).join("，")}">
+        ${n === 0 ? `<span class="empty">尚無資料</span>` : parts.map((p) => {
+          const pct = Math.round((p.v / n) * 100);
+          return `<span style="flex:${p.v};background:${ATT_COLOR[p.i]};color:${ATT_INK[p.i]}" data-tip="${esc(p.a)}：${p.v} 人（${pct}%）" tabindex="0" data-pct="${pct}">${pct}%</span>`;
+        }).join("")}
+      </div></div>`;
+  }
+
+  /* ---------- 畫面 ---------- */
+  function render() {
+    $("#acts").hidden = false;
+    $("#sub").textContent = `更新於 ${new Date().toLocaleString("zh-TW", { hour12: false })}`;
+    if (DATA.spreadsheetUrl) { $("#sheetLink").href = DATA.spreadsheetUrl; $("#sheetLink").hidden = false; }
+    $("#logout").hidden = DEMO;
+
+    const regsAll = DATA.regs || [];
+    const surveysAll = DATA.surveys || [];
+    const keep = (r) => FILTER === "all" || isOwner(r);
+    const regs = regsAll.filter(keep);
+    const latest = latestBy(surveysAll).filter(keep);
+    const first = firstBy(surveysAll);
+    const households = new Set(regsAll.map((r) => r.戶別).filter(Boolean));
+    const surveyedUnits = new Set(latestBy(surveysAll).map((r) => r.戶別));
+    const willingOwners = latestBy(surveysAll).filter((r) => isOwner(r) && (r.attitude === ATT[0] || r.attitude === ATT[1])).length;
+    const signups = DATA.signups || [];
+    const pending = (DATA.questions || []).filter((q) => !String(q.回答 || "").trim());
+
+    // 想法變化（填兩次以上的人）
+    let up = 0, down = 0, same = 0;
+    latestBy(surveysAll).filter(keep).forEach((r) => {
+      const f = first.get(r.uid);
+      if (!f || f === r || f.時間 === r.時間) return;
+      const a = ATT.indexOf(f.attitude), b = ATT.indexOf(r.attitude);
+      if (a < 0 || b < 0) return;
+      if (b < a) up++; else if (b > a) down++; else same++;
+    });
+
+    const funnel = {
+      "登記": regs.length,
+      "看完介紹": regs.filter((r) => r.看完介紹 === "是").length,
+      "看過社區狀況": regs.filter((r) => r.看過社區狀況 === "是").length,
+      "做完測驗": regs.filter((r) => r.測驗成績).length,
+      "填過問卷": regs.filter((r) => Number(r.問卷次數) > 0).length,
+      "報名說明會": regs.filter((r) => Number(r.報名次數) > 0).length
+    };
+
+    const who = FILTER === "all" ? "所有填答者" : "所有權人";
+    const n = latest.length;
+
+    $("#main").innerHTML = `
+      ${DEMO ? `<div class="demo"><b>示範資料（模擬）</b>：還沒設定後端網址，以下數字是模擬出來的，只為了讓你先看版面。設定 config.js 的 apiUrl 後就會顯示真實資料。</div>` : ""}
+
+      <div class="filters">
+        <span class="cap" style="margin:0">圖表範圍</span>
+        <div class="seg" role="group" aria-label="身分篩選">
+          <button type="button" data-f="all" aria-pressed="${FILTER === "all"}">全部身分</button>
+          <button type="button" data-f="owner" aria-pressed="${FILTER === "owner"}">只看所有權人</button>
+        </div>
+      </div>
+
+      <section class="card" style="margin-bottom:14px">
+        <div class="hero">
+          <div>
+            <div class="tile"><div class="lab">表示「願意」的所有權人</div></div>
+            <div class="big">${willingOwners}<small> / 門檻 ${need} 人</small></div>
+          </div>
+          <div>
+            <div class="meter" aria-hidden="true"><i style="width:${Math.min(100, (willingOwners / need) * 100)}%"></i><span class="goal" title="門檻"></span></div>
+            <div class="cap" style="margin:0">勾選「非常願意」或「願意」的所有權人。本社區 ${C.totalOwners} 位所有權人，超過 ${ruleLabel} 是 ${need} 位（都更條例第 37 條）。</div>
+            <div class="warnbox">這是意向，不是法定同意；也還沒計算土地與建物面積的比例。一戶有多位所有權人時，每位要各自登記才會算到。</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid g4" style="margin-bottom:14px">
+        <div class="card tile"><div class="lab">已接觸戶數</div><div class="val">${households.size}<small> / ${TOTAL_HH} 戶</small></div><div class="note">${Math.round((households.size / TOTAL_HH) * 100)}% 的住戶</div></div>
+        <div class="card tile"><div class="lab">登記人數</div><div class="val">${regsAll.length}<small> 人</small></div><div class="note">其中所有權人 ${regsAll.filter(isOwner).length} 位</div></div>
+        <div class="card tile"><div class="lab">填過問卷</div><div class="val">${latestBy(surveysAll).length}<small> 人</small></div><div class="note">涵蓋 ${surveyedUnits.size} 戶</div></div>
+        <div class="card tile"><div class="lab">待回覆提問</div><div class="val">${pending.length}<small> 則</small></div><div class="note">到試算表「提問」回覆</div></div>
+      </div>
+
+      <div class="sect">大家的想法</div>
+      <section class="card" style="margin-bottom:14px">
+        <h2>整體態度（${who}，每人以最新一次為準）</h2>
+        <p class="cap">共 ${n} 人。各棟人數少時比例波動大，對外公布時請不要公布少於 5 人的分組。</p>
+        <div class="legend">${ATT.map((a, i) => `<span><i style="background:${ATT_COLOR[i]}"></i>${esc(a)}</span>`).join("")}</div>
+        ${stackRow("全社區", `${n} 人`, latest)}
+        ${BUILDINGS.map((b) => { const rows = latest.filter((r) => r.棟別 === b); return stackRow(b, `${rows.length} 人`, rows); }).join("")}
+        <details class="tbl"><summary>表格</summary><table>
+          <tr><th>範圍</th>${ATT.map((a) => `<th>${esc(a)}</th>`).join("")}<th>合計</th></tr>
+          ${[["全社區", latest]].concat(BUILDINGS.map((b) => [b, latest.filter((r) => r.棟別 === b)])).map(([lab, rows]) => {
+            const c = counts(rows, "attitude", ATT);
+            return `<tr><td>${esc(lab)}</td>${ATT.map((a) => `<td>${c[a]}</td>`).join("")}<td>${rows.length}</td></tr>`;
+          }).join("")}
+        </table></details>
+      </section>
+
+      <div class="grid g2" style="margin-bottom:14px">
+        <section class="card">
+          <h2>想法有沒有改變？</h2>
+          <p class="cap">填過兩次以上的人，第一次和最新一次比較。說明會後請大家更新問卷，就能看出效果。</p>
+          <div class="changes">
+            <div><b>${up}</b><span>變得更願意</span></div>
+            <div><b>${same}</b><span>沒有改變</span></div>
+            <div><b>${down}</b><span>變得較不願意</span></div>
+          </div>
+        </section>
+        <section class="card">
+          <h2>清楚社區耐震評估結果嗎？</h2>
+          <p class="cap">${who}，共 ${n} 人</p>
+          ${barList(counts(latest, "knowResult", Q.knowResult.options), { denom: n })}
+        </section>
+      </div>
+
+      <div class="grid g2" style="margin-bottom:14px">
+        <section class="card">
+          <h2>最在意的事</h2>
+          <p class="cap">每人最多 3 項，共 ${n} 人。排越前面，越適合當下一場說明會的主題。</p>
+          ${barList(counts(latest, "concerns", Q.concerns.options, true), { sort: true, denom: n })}
+        </section>
+        <section class="card">
+          <h2>新大樓最想要</h2>
+          <p class="cap">每人最多 3 項，共 ${n} 人</p>
+          ${barList(counts(latest, "wants", Q.wants.options, true), { sort: true, denom: n })}
+        </section>
+      </div>
+
+      <div class="grid g2" style="margin-bottom:14px">
+        <section class="card">
+          <h2>傾向的推動方式</h2>
+          <p class="cap">共 ${n} 人</p>
+          ${barList(counts(latest, "approach", Q.approach.options), { denom: n })}
+        </section>
+        <section class="card">
+          <h2>希望的說明方式</h2>
+          <p class="cap">可複選，共 ${n} 人</p>
+          ${barList(counts(latest, "format", Q.format.options, true), { sort: true, denom: n })}
+        </section>
+      </div>
+
+      <div class="sect">參與狀況</div>
+      <div class="grid g2" style="margin-bottom:14px">
+        <section class="card">
+          <h2>參與漏斗（${who === "所有填答者" ? "全部登記者" : "所有權人"}）</h2>
+          <p class="cap">看哪一步最多人停下來。</p>
+          ${barList(funnel, { denom: funnel["登記"] || 1 })}
+        </section>
+        <section class="card">
+          <h2>說明會報名</h2>
+          ${renderSignups(signups)}
+        </section>
+      </div>
+
+      <section class="card" style="margin-bottom:14px">
+        <h2>各戶參與狀況</h2>
+        <p class="cap">只顯示有沒有參與，不顯示立場，必要時可以直接投影給管委會看。</p>
+        <div class="legend"><span><i style="background:var(--g0)"></i>還沒接觸</span><span><i style="background:var(--g1)"></i>已登記</span><span><i style="background:var(--g2)"></i>已填問卷</span></div>
+        <div class="units">${BUILDINGS.map((b) => `<div class="bld"><h3>${esc(b)}</h3><div class="cells">${UNITS.filter((u) => u.building === b).map((u) => {
+          const s = surveyedUnits.has(u.label) ? 2 : households.has(u.label) ? 1 : 0;
+          const word = ["還沒接觸", "已登記", "已填問卷"][s];
+          return `<div class="cell s${s}" data-tip="${esc(u.label)}：${word}" tabindex="0">${esc(u.label.replace(b, "").trim())}</div>`;
+        }).join("")}</div></div>`).join("")}</div>
+        <details class="tbl"><summary>還沒接觸的戶別（${UNITS.filter((u) => !households.has(u.label)).length} 戶），可安排拜訪或送紙本</summary>
+          <p>${UNITS.filter((u) => !households.has(u.label)).map((u) => esc(u.label)).join("、") || "全部都接觸過了！"}</p></details>
+      </section>
+
+      <div class="sect">需要你處理</div>
+      <div class="grid g2">
+        <section class="card">
+          <h2>待回覆的提問（${pending.length}）</h2>
+          <p class="cap">在試算表「提問」工作表填寫「回答」，「公開」欄填「是」，就會出現在網站上。</p>
+          <ul class="list">${pending.length ? pending.slice().reverse().map((q) => `<li>${esc(q.問題)}<div class="m">${fmt(q.時間)}${q.棟別 ? `・${esc(q.棟別)}` : ""}</div></li>`).join("") : `<li class="m">目前沒有待回覆的提問。</li>`}</ul>
+        </section>
+        <section class="card">
+          <h2>大家想說的話</h2>
+          <p class="cap">問卷最後一題，每人最新一次。</p>
+          <ul class="list">${latest.filter((r) => String(r.comment || "").trim()).map((r) => `<li>${esc(r.comment)}<div class="m">${esc(r.棟別)}・${esc(r.身分)}・${fmt(r.時間)}</div></li>`).join("") || `<li class="m">還沒有留言。</li>`}</ul>
+        </section>
+      </div>
+    `;
+
+    document.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => { FILTER = b.dataset.f; render(); }));
+    hideTightLabels();
+  }
+
+  function renderSignups(signups) {
+    const by = {};
+    signups.forEach((s) => { const k = s.說明會名稱 || s.說明會id; (by[k] = by[k] || []).push(s); });
+    const keys = Object.keys(by);
+    if (!keys.length) return `<p class="cap">還沒有人報名。</p>`;
+    return keys.map((k) => {
+      const list = by[k];
+      const people = list.reduce((a, s) => a + (Number(s.人數) || 1), 0);
+      return `<p style="margin:0 0 4px"><b>${esc(k)}</b></p>
+        <p class="cap" style="margin:0 0 8px">${list.length} 筆報名，共 ${people} 位</p>
+        <details class="tbl"><summary>報名名單</summary><table><tr><th>戶別</th><th>稱呼</th><th>人數</th></tr>
+        ${list.map((s) => `<tr><td>${esc(s.戶別)}</td><td>${esc(s.稱呼 || "—")}</td><td>${esc(s.人數)}</td></tr>`).join("")}</table></details>`;
+    }).join("<hr style='border:0;border-top:1px solid var(--line);margin:12px 0'>");
+  }
+
+  function fmt(d) { const x = new Date(d); return isNaN(x) ? "" : `${x.getMonth() + 1}/${x.getDate()}`; }
+
+  /* 太窄放不下百分比的區段，就不印數字（數字仍在提示與表格裡） */
+  function hideTightLabels() {
+    document.querySelectorAll(".stack > span[data-pct]").forEach((el) => {
+      el.style.color = el.style.color; // keep
+      if (el.scrollWidth > el.clientWidth + 1 || el.clientWidth < 34) el.textContent = "";
+    });
+  }
+  let rz;
+  window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (DATA) render(); }, 250); });
+
+  /* 提示框 */
+  const tip = $("#tip");
+  function showTip(el, x, y) {
+    tip.textContent = el.dataset.tip; tip.hidden = false;
+    const w = tip.offsetWidth;
+    tip.style.left = Math.min(window.innerWidth - w - 8, x + 12) + "px";
+    tip.style.top = (y + 14) + "px";
+  }
+  document.addEventListener("mousemove", (e) => {
+    const el = e.target.closest && e.target.closest("[data-tip]");
+    if (el) showTip(el, e.clientX, e.clientY); else tip.hidden = true;
+  });
+  document.addEventListener("focusin", (e) => {
+    const el = e.target.closest && e.target.closest("[data-tip]");
+    if (el) { const r = el.getBoundingClientRect(); showTip(el, r.left, r.bottom - 10); } else tip.hidden = true;
+  });
+
+  $("#reload").addEventListener("click", load);
+  $("#logout").addEventListener("click", () => { sessionStorage.removeItem(KEY); DATA = null; showLogin(); });
+  load();
+})();
+</script>
+</body>
+</html>

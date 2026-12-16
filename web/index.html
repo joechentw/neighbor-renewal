@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5e5a">
+<title>防災重建資訊站</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a href="#home" class="brand" aria-label="回首頁">
+    <span class="brand-mark" aria-hidden="true">⌂</span>
+    <span>
+      <span class="brand-sub" id="brandCommunity"></span>
+      <span class="brand-title" id="brandTitle"></span>
+    </span>
+  </a>
+  <button class="fontbtn" id="fontBtn" type="button" aria-label="調整字體大小">字 <span id="fontLabel">標準</span></button>
+</header>
+
+<div class="demo-banner" id="demoBanner" hidden>示範模式：資料只存在這支手機，不會送出</div>
+
+<main id="view" tabindex="-1"></main>
+
+<footer class="footer" id="footer"></footer>
+
+<div class="sheet-backdrop" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<noscript><p style="padding:24px">請開啟 JavaScript 才能使用這個網站。</p></noscript>
+<script src="config.js"></script>
+<script src="content.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
