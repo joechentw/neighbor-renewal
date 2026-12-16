@@ -4,14 +4,14 @@
  * ===================================================================== */
 window.APP_CONFIG = {
   /* ★ 社區名稱與網站標題 */
-  communityName: "○○社區",
+  communityName: "信義吳興社區",
   appTitle: "防災重建資訊站",
 
   /* ★ 發起人資訊：公開身分與利害關係，鄰居才會信任 */
   organizer: {
-    name: "（發起人姓名）",
+    name: "Joe Chen",
     role: "本社區住戶・都市更新專業者",
-    contact: "（LINE ID 或電話）",
+    contact: "Line ID:j0982001515",
     disclosure: "我是本社區住戶，目前沒有和任何建商或實施者簽約，也不收取任何費用。這個網站只用來整理資訊、聽大家的想法。"
   },
 
@@ -31,10 +31,8 @@ window.APP_CONFIG = {
    *   方法一：用 buildings 自動產生（棟 × 樓層 × 每層戶數）
    *   方法二：直接在 units 列出每一戶，例如 ["A棟 1樓", "A棟 2樓之1", ...]，有填 units 就以 units 為準 */
   buildings: [
-    { name: "A棟", floors: 5, unitsPerFloor: 2 },
-    { name: "B棟", floors: 5, unitsPerFloor: 2 },
-    { name: "C棟", floors: 5, unitsPerFloor: 2 },
-    { name: "D棟", floors: 5, unitsPerFloor: 2 }
+    { name: "361巷", floors: 5, unitsPerFloor: 2 },
+    { name: "365巷", floors: 5, unitsPerFloor: 2 }
   ],
   units: [],
 
@@ -45,10 +43,8 @@ window.APP_CONFIG = {
     date: "",                // 例如 "2026-10"
     agency: "",              // 評估機構，例如 "台北市結構工程工業技師公會"
     buildings: [
-      { name: "A棟", idValue: null },
-      { name: "B棟", idValue: null },
-      { name: "C棟", idValue: null },
-      { name: "D棟", idValue: null }
+      { name: "361巷", idValue: null },
+      { name: "365巷", idValue: null }
     ],
     note: "鑑定報告完整內容會在說明會上逐棟說明，也可以私訊發起人預約看報告。"
   },
