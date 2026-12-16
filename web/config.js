@@ -31,8 +31,14 @@ window.APP_CONFIG = {
    *   方法一：用 buildings 自動產生（棟 × 樓層 × 每層戶數）
    *   方法二：直接在 units 列出每一戶，例如 ["A棟 1樓", "A棟 2樓之1", ...]，有填 units 就以 units 為準 */
   buildings: [
-    { name: "361巷", floors: 5, unitsPerFloor: 2 },
-    { name: "365巷", floors: 5, unitsPerFloor: 2 }
+    { name: "361巷6號", floors: 5, unitsPerFloor: 1 },
+    { name: "361巷8號", floors: 5, unitsPerFloor: 1 },
+    { name: "361巷10號", floors: 5, unitsPerFloor: 1 },
+    { name: "361巷12號", floors: 5, unitsPerFloor: 1 },
+    { name: "365巷5號", floors: 5, unitsPerFloor: 1 },
+    { name: "365巷7號", floors: 5, unitsPerFloor: 1 },
+    { name: "365巷9號", floors: 5, unitsPerFloor: 1 },
+    { name: "365巷11號", floors: 5, unitsPerFloor: 1 }
   ],
   units: [],
 
@@ -43,8 +49,8 @@ window.APP_CONFIG = {
     date: "",                // 例如 "2026-10"
     agency: "",              // 評估機構，例如 "台北市結構工程工業技師公會"
     buildings: [
-      { name: "361巷", idValue: null },
-      { name: "365巷", idValue: null }
+      { name: "361巷6號-12號", idValue: null },
+      { name: "365巷5號-11號", idValue: null }
     ],
     note: "鑑定報告完整內容會在說明會上逐棟說明，也可以私訊發起人預約看報告。"
   },
