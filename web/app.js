@@ -81,8 +81,9 @@
 
   function consentNeeded() {
     const n = C.totalOwners || 0;
-    const ratio = C.consentRule === "1/2" ? 0.5 : 0.75;
-    return { n, need: Math.floor(n * ratio) + 1, label: C.consentRule === "1/2" ? "1/2" : "3/4" };
+    const RATIO = { "1/2": 0.5, "3/4": 0.75, "4/5": 0.8 };
+    const label = RATIO[C.consentRule] ? C.consentRule : "4/5";
+    return { n, need: Math.floor(n * RATIO[label]) + 1, label };
   }
   function daysLeft() {
     return Math.max(0, Math.ceil((DEADLINE - new Date()) / 86400000));
@@ -120,7 +121,7 @@
     ];
   }
   const SEED_FAQ = [
-    { q: "我們社區有四棟，可以一起申請嗎？", a: "可以。同一個更新單元裡有多棟建築時，經評估 ID 值小於 0.35 的建築物，獎勵會依各自的使用執照範圍分別計算，再合併加總。", date: "" },
+    { q: "我們社區有好幾棟，可以一起申請嗎？", a: "可以。同一個更新單元裡有多棟建築時，經評估 ID 值小於 0.35 的建築物，獎勵會依各自的使用執照範圍分別計算，再合併加總。", date: "" },
     { q: "申請耐震評估需要全部住戶同意嗎？", a: "不用。依規定由建築物所有權人超過 1/2 同意（或由管委會依區分所有權人會議決議）就可以申請。我們社區已經完成評估。", date: "" }
   ];
   function demoGet(action) {
@@ -140,6 +141,7 @@
     const now = new Date().toISOString();
     if (p.action === "register") { db.regs = db.regs || {}; db.regs[p.uid] = Object.assign({}, p, { at: now }); }
     if (p.action === "survey") { (db.surveys = db.surveys || []).push(Object.assign({}, p, { at: now })); }
+    if (p.action === "vote") { (db.votes = db.votes || []).push(Object.assign({}, p, { at: now })); }
     if (p.action === "ask") { (db.questions = db.questions || []).push(Object.assign({}, p, { at: now })); }
     if (p.action === "signup") { (db.signups = db.signups || []).push(Object.assign({}, p, { at: now })); }
     if (p.action === "track") { (db.tracks = db.tracks || []).push(Object.assign({}, p, { at: now })); }
@@ -198,7 +200,7 @@
   }
 
   /* ---------- 路由 ---------- */
-  const routes = { home, learn, ours, quiz, survey, events, ask, privacy };
+  const routes = { home, learn, ours, options, quiz, survey, events, ask, privacy };
   function currentRoute() {
     const h = location.hash.replace(/^#/, "") || "home";
     const [name, arg] = h.split("/");
@@ -224,10 +226,11 @@
     const next = (PUB.events || []).filter((e) => new Date(e.start) > now).sort((a, b) => new Date(a.start) - new Date(b.start))[0];
 
     const tiles = [
+      { href: "#options", ico: "⚖️", t: "方案比較：你想怎麼做？", d: `重建、補強、裝電梯…${T.options.length} 種選擇的優缺點，選出你想要的`, done: !!state.vote, wide: true, hl: !state.vote },
       { href: "#learn/0", ico: "📖", t: "3 分鐘看懂", d: `${T.cards.length} 張圖卡，看懂防災型都更`, done: state.learnDone },
       { href: "#ours", ico: "🏢", t: "我們社區的狀況", d: "耐震評估結果與申請條件", done: state.oursSeen },
       { href: "#quiz", ico: "❓", t: "迷思破解", d: `${T.quiz.length} 題是非題，你答對幾題？`, done: !!state.quiz },
-      { href: "#survey", ico: "💬", t: "說出你的想法", d: "2 分鐘問卷，不是同意書", done: !!state.survey, hl: !state.survey },
+      { href: "#survey", ico: "💬", t: "說出你的想法", d: "2 分鐘問卷，不是同意書", done: !!state.survey },
       { href: "#events", ico: "📅", t: "說明會", d: "時間、地點與報名", done: state.signups.length > 0 },
       { href: "#ask", ico: "✉️", t: "匿名提問", d: "想問什麼都可以", done: false }
     ];
@@ -236,7 +239,7 @@
       <section class="hero">
         <p class="eyebrow">${esc(C.communityName)}・鄰居一起來了解</p>
         <h1>我們的房子，<br>一起決定它的未來</h1>
-        <p>用簡單的方式說明臺北市「防災型都更」，也想聽聽你的想法。</p>
+        <p>用簡單的方式說明「防災型都更」和其他老屋改善方案，也想聽聽你的想法。</p>
         ${reg
           ? `<span class="hello">你好，${esc(reg.unit)}的${esc(reg.role)} 👋</span>`
           : `<button class="btn primary block" type="button" data-act="register">登記我家門牌，開始參與</button>
@@ -254,7 +257,7 @@
 
       <nav class="tiles" aria-label="功能選單">
         ${tiles.map((x) => `
-          <a class="tile${x.hl ? " hl" : ""}" href="${x.href}">
+          <a class="tile${x.hl ? " hl" : ""}${x.wide ? " wide" : ""}" href="${x.href}">
             ${x.done ? `<span class="done" aria-label="已完成">✓</span>` : ""}
             <span class="ico" aria-hidden="true">${x.ico}</span>
             <span class="t">${x.t}</span>
@@ -363,7 +366,7 @@
     view().innerHTML = `
       ${backLink}
       <h1 class="page-title">我們社區的狀況</h1>
-      <p class="page-lead">四棟大樓的耐震評估結果，以及申請防災型都更的條件。</p>
+      <p class="page-lead">各棟的耐震評估結果，以及申請防災型都更的條件。</p>
 
       <section class="card">
         <h2>耐震評估結果${a.type ? `（${esc(a.type)}）` : ""}</h2>
@@ -408,8 +411,135 @@
         <div>申請期限：<b>民國 118 年 3 月 28 日前</b><br><span class="muted">要在期限前把事業計畫送到市府</span></div>
       </section>
 
-      <a class="btn primary block" href="#survey">看完了，說說我的想法 →</a>
+      <a class="btn primary block" href="#options">看完了，比較各種方案 →</a>
     `;
+  }
+
+  /* ====================================================================
+   * 方案比較
+   * ==================================================================== */
+  const UNSURE = T.optionsUnsure;
+  function optionConsent(o) {
+    const n = C.totalOwners || 0;
+    if (!n || o.ratio == null) return "";
+    if (o.ratio === "config") { const k = consentNeeded(); return `以 ${n} 位所有權人計算，至少 ${k.need} 位`; }
+    if (o.ratio === 1) return `以 ${n} 位所有權人計算，就是 ${n} 位都要同意`;
+    return `以 ${n} 位所有權人計算，第一階段至少 ${Math.floor(n * o.ratio) + 1} 位`;
+  }
+  function options() {
+    if (!state.optionsSeen) { state.optionsSeen = true; save(); track("options_seen"); }
+    const opts = T.options;
+    const v = state.vote || {};
+    const accepted = v.accept || [];
+    const mark = { yes: ["✓", "可以"], part: ["△", "部分"], no: ["✕", "不行"] };
+    const cell = (k) => `<td class="q ${k}"><span aria-hidden="true">${mark[k][0]}</span><span class="sr">${mark[k][1]}</span></td>`;
+    const ck = new Date(T.optionsChecked);
+
+    view().innerHTML = `
+      ${backLink}
+      <h1 class="page-title">方案比較：你想怎麼做？</h1>
+      <p class="page-lead">老房子不是只有都更一條路。先看總表，再點開有興趣的方案，最後選出你想要的。</p>
+
+      <section class="card">
+        <h2>一張表看懂</h2>
+        <div class="tablewrap"><table class="opttable">
+          <thead><tr><th>方案</th><th>改善耐震</th><th>有電梯</th><th>不用搬家</th><th>同意</th></tr></thead>
+          <tbody>${opts.map((o) => `<tr>
+            <th scope="row">${esc(o.name)}</th>${cell(o.quick.quake)}${cell(o.quick.lift)}${cell(o.quick.stay)}<td>${esc(o.quick.consent)}</td></tr>`).join("")}</tbody>
+        </table></div>
+        <p class="muted" style="margin-top:8px">✓ 可以　△ 部分改善或受影響　✕ 不行</p>
+      </section>
+
+      <p class="eyebrow">每個方案的優缺點</p>
+      ${opts.map((o) => {
+        const need = optionConsent(o);
+        return `<details class="card opt-card">
+          <summary>
+            <span class="ico" aria-hidden="true">${o.icon}</span>
+            <span class="s"><span class="t">${esc(o.name)}</span> <span class="badge wait">${esc(o.kind)}</span><br><span class="d">${esc(o.brief)}</span></span>
+            <span class="chev" aria-hidden="true">▾</span>
+          </summary>
+          <div class="pc pros"><b>優點</b><ul>${o.pros.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+          <div class="pc cons"><b>缺點與限制</b><ul>${o.cons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+          <dl class="facts">
+            <dt>同意門檻</dt><dd>${esc(o.consent)}${need ? `<br><span class="muted">${need}</span>` : ""}</dd>
+            <dt>搬家</dt><dd>${esc(o.move)}</dd>
+            <dt>費用</dt><dd>${esc(o.cost)}</dd>
+            <dt>期限</dt><dd>${esc(o.deadline)}</dd>
+          </dl>
+          <p class="notice info" style="margin:0"><b>對我們社區來說：</b>${esc(o.fit)}</p>
+          ${o.sources.length ? `<p class="muted" style="margin:10px 0 0">資料來源：${o.sources.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join("、")}</p>` : ""}
+        </details>`;
+      }).join("")}
+      <p class="muted">以上內容查核於 ${ck.getFullYear() - 1911} 年 ${ck.getMonth() + 1} 月 ${ck.getDate()} 日。補助和法規會調整，實際以主管機關公告為準。</p>
+
+      <form id="vt" class="card" style="margin-top:18px" novalidate>
+        <h2>你比較想要哪個方案？</h2>
+        ${state.vote ? `<p class="muted">你在 ${fmtDay(v.at)} 選過了，隨時可以更新。</p>` : ""}
+        <p class="notice"><b>這不是投票表決，也不是同意書。</b>只是讓發起人知道大家的方向。個人的選擇不會公開，只會公布不具名的統計。</p>
+        <fieldset class="field" style="border:0;padding:0">
+          <legend class="label">最想要的方案<span class="req">*必填</span></legend>
+          ${opts.map((o) => o.name).concat(UNSURE).map((n) => `<label class="opt"><input type="radio" name="vFirst" value="${esc(n)}" ${v.first === n ? "checked" : ""}><span>${esc(n)}</span></label>`).join("")}
+        </fieldset>
+        <fieldset class="field" style="border:0;padding:0">
+          <legend class="label">其他也可以接受的方案（可複選）</legend>
+          ${opts.map((o) => `<label class="opt"><input type="checkbox" name="vAccept" value="${esc(o.name)}" ${accepted.includes(o.name) ? "checked" : ""}><span>${esc(o.name)}</span></label>`).join("")}
+        </fieldset>
+        <div class="field"><label class="label" for="vWhy">為什麼這樣選？（選填）</label>
+          <textarea id="vWhy" maxlength="500" placeholder="例如：家裡有長輩，希望盡快有電梯">${esc(v.reason || "")}</textarea></div>
+        <div class="err" id="vErr" role="alert"></div>
+        <button class="btn primary block" type="submit" id="vBtn">${state.vote ? "更新我的選擇" : "送出我的選擇"}</button>
+      </form>
+    `;
+
+    // 已選為「最想要」的方案，不用再勾「也可以接受」
+    const sync = () => {
+      const f = ($("input[name=vFirst]:checked") || {}).value;
+      $$("input[name=vAccept]").forEach((b) => {
+        const same = b.value === f;
+        if (same) b.checked = false;
+        b.disabled = same;
+        b.closest(".opt").classList.toggle("disabled", same);
+      });
+    };
+    $("#vt").addEventListener("change", sync);
+    sync();
+
+    const send = async () => {
+      const first = ($("input[name=vFirst]:checked") || {}).value;
+      const accept = $$("input[name=vAccept]:checked").map((b) => b.value);
+      const reason = $("#vWhy").value.trim();
+      const btn = $("#vBtn");
+      btn.disabled = true; btn.textContent = "送出中…";
+      try {
+        await api.post({ action: "vote", uid: state.uid, unit: state.reg.unit, building: state.reg.building, role: state.reg.role, first, accept, reason });
+        state.vote = { at: Date.now(), first, accept, reason };
+        save();
+        view().innerHTML = `
+          ${backLink}
+          <section class="card thanks">
+            <div class="ico">🙏</div>
+            <h2>收到你的選擇了</h2>
+            <p>最想要：<b>${esc(first)}</b></p>
+            ${accept.length ? `<p class="muted">也可以接受：${accept.map(esc).join("、")}</p>` : ""}
+            <p>不具名的統計結果會在說明會公布。想法改變了，隨時可以回來更新。</p>
+          </section>
+          ${state.survey ? `<a class="btn primary block" href="#events">看說明會時間 →</a>` : `<a class="btn primary block" href="#survey">再花 2 分鐘，說說你在意的事 →</a>`}`;
+        window.scrollTo(0, 0);
+      } catch (e) {
+        btn.disabled = false; btn.textContent = "送出我的選擇";
+        $("#vErr").textContent = "送出失敗，請檢查網路後再試一次。";
+      }
+    };
+    $("#vt").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!$("input[name=vFirst]:checked")) {
+        $("#vErr").textContent = "請先選一個最想要的方案，還沒想好可以選「還不確定」。";
+        return;
+      }
+      $("#vErr").textContent = "";
+      if (!state.reg) openRegister(send); else send();
+    });
   }
 
   /* ====================================================================
@@ -726,11 +856,11 @@
     return `
       <p><b>誰蒐集：</b>${esc(o.name)}（${esc(o.role)}）</p>
       <p><b>為什麼蒐集：</b>了解本社區住戶對防災型都更的想法與疑問，安排說明會並回覆問題。</p>
-      <p><b>蒐集什麼：</b>你選的棟別與戶別、身分、測驗與問卷回答、說明會報名的稱呼與人數。在 LINE 裡開啟時，另會保存一組經過加密處理的識別碼，用來避免重複登記；<b>不會取得你的 LINE 名稱、頭像或好友資料</b>。</p>
+      <p><b>蒐集什麼：</b>你選的棟別與戶別、身分、測驗與問卷回答、方案選擇、說明會報名的稱呼與人數。在 LINE 裡開啟時，另會保存一組經過加密處理的識別碼，用來避免重複登記；<b>不會取得你的 LINE 名稱、頭像或好友資料</b>。</p>
       <p><b>怎麼使用：</b>只有發起人能看到個別資料。對外（例如說明會）只公布不具名的統計，人數少於 5 人的分組不公布。<b>不會提供給建商、實施者或任何第三方</b>；將來如果需要，會另外徵求你的同意。</p>
       <p><b>保存多久：</b>社區決定是否推動後 1 年內刪除，或在你要求時刪除。</p>
       <p><b>你的權利：</b>可以隨時要求查詢、更正或刪除你的資料，請聯絡發起人：${esc(o.contact)}。</p>
-      <p><b>不登記也沒關係：</b>所有說明內容都可以直接看，只有填問卷、報名說明會需要登記。</p>`;
+      <p><b>不登記也沒關係：</b>所有說明內容都可以直接看，只有填問卷、選方案、報名說明會需要登記。</p>`;
   }
   function privacy() {
     view().innerHTML = `

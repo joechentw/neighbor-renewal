@@ -13,6 +13,7 @@
 const SHEETS = {
   regs:      { name: "住戶登記", headers: ["uid", "登記時間", "最後活動", "棟別", "戶別", "身分", "來源", "看到第幾張圖卡", "看完介紹", "看過社區狀況", "測驗成績", "問卷次數", "報名次數", "同意版本", "前一個uid"] },
   surveys:   { name: "問卷", headers: ["時間", "uid", "棟別", "戶別", "身分"] },
+  votes:     { name: "方案意願", headers: ["時間", "uid", "棟別", "戶別", "身分", "最想要", "也可接受", "原因"] },
   questions: { name: "提問", headers: ["時間", "問題", "棟別", "回答", "公開"] },
   events:    { name: "說明會", headers: ["id", "名稱", "日期時間", "地點", "說明", "開放報名"] },
   signups:   { name: "報名", headers: ["時間", "uid", "說明會id", "說明會名稱", "戶別", "稱呼", "人數"] },
@@ -22,15 +23,7 @@ const SHEETS = {
 /* ---------------- 第一次設定 ---------------- */
 function setup() {
   const ss = SpreadsheetApp.getActive();
-  Object.keys(SHEETS).forEach(function (k) {
-    const def = SHEETS[k];
-    let sh = ss.getSheetByName(def.name);
-    if (!sh) sh = ss.insertSheet(def.name);
-    if (sh.getLastRow() === 0) {
-      sh.getRange(1, 1, 1, def.headers.length).setValues([def.headers]).setFontWeight("bold").setBackground("#e6f1ef");
-      sh.setFrozenRows(1);
-    }
-  });
+  Object.keys(SHEETS).forEach(function (k) { ensureSheet_(SHEETS[k]); });
 
   // 範例說明會（可直接改內容）
   const ev = ss.getSheetByName(SHEETS.events.name);
@@ -43,7 +36,7 @@ function setup() {
   // 預先放兩則已回答的常見問題
   const qs = ss.getSheetByName(SHEETS.questions.name);
   if (qs.getLastRow() === 1) {
-    qs.appendRow([new Date(), "我們社區有四棟，可以一起申請嗎？", "",
+    qs.appendRow([new Date(), "我們社區有好幾棟，可以一起申請嗎？", "",
       "可以。同一個更新單元裡有多棟建築時，經評估 ID 值小於 0.35 的建築物，獎勵會依各自的使用執照範圍分別計算，再合併加總。", "是"]);
     qs.appendRow([new Date(), "申請耐震評估需要全部住戶同意嗎？", "",
       "不用。依規定由建築物所有權人超過 1/2 同意（或由管委會依區分所有權人會議決議）就可以申請。我們社區已經完成評估。", "是"]);
@@ -98,6 +91,7 @@ function doPost(e) {
         case "register": data = register_(p); break;
         case "track":    data = track_(p); break;
         case "survey":   data = survey_(p); break;
+        case "vote":     data = vote_(p); break;
         case "signup":   data = signup_(p); break;
         case "ask":      data = ask_(p); break;
         default: throw new Error("unknown action");
@@ -220,6 +214,27 @@ function survey_(p) {
   return { saved: true };
 }
 
+/** 方案比較頁的選擇；每次更新都新增一列，後台以每人最新一次為準 */
+function vote_(p) {
+  const uid = checkUid_(p.uid);
+  const first = clean_(p.first, 60);
+  if (!first) throw new Error("empty choice");
+  const accept = (Array.isArray(p.accept) ? p.accept : []).slice(0, 20).map(function (x) { return clean_(x, 60); });
+  ensureSheet_(SHEETS.votes);
+  appendObj_(sheet_(SHEETS.votes.name), {
+    "時間": new Date(),
+    "uid": uid,
+    "棟別": clean_(p.building, 20),
+    "戶別": clean_(p.unit, 40),
+    "身分": clean_(p.role, 20),
+    "最想要": first,
+    "也可接受": accept.join("；"),
+    "原因": clean_(p.reason, 500)
+  });
+  log_(uid, "vote", first);
+  return { saved: true };
+}
+
 function signup_(p) {
   const uid = checkUid_(p.uid);
   appendObj_(sheet_(SHEETS.signups.name), {
@@ -256,12 +271,21 @@ function adminData_(key) {
     Utilities.sleep(800);
     throw new Error("密碼錯誤");
   }
+  ensureSheet_(SHEETS.votes);
+  const regs = rows_(SHEETS.regs.name);
+  // 先用網頁、後來改用 LINE 登入的人會換 uid；把舊 uid 的紀錄算到同一人，避免重複計算
+  const alias = {};
+  regs.forEach(function (r) { if (r["前一個uid"]) alias[r["前一個uid"]] = r["uid"]; });
+  const linked = function (name) {
+    return rows_(name).map(function (r) { if (alias[r["uid"]]) r["uid"] = alias[r["uid"]]; return r; });
+  };
   return {
-    regs: rows_(SHEETS.regs.name),
-    surveys: rows_(SHEETS.surveys.name),
+    regs: regs,
+    surveys: linked(SHEETS.surveys.name),
+    votes: linked(SHEETS.votes.name),
     questions: rows_(SHEETS.questions.name),
     events: rows_(SHEETS.events.name),
-    signups: rows_(SHEETS.signups.name),
+    signups: linked(SHEETS.signups.name),
     spreadsheetUrl: SpreadsheetApp.getActive().getUrl()
   };
 }
@@ -274,6 +298,15 @@ function sheet_(name) {
   const sh = SpreadsheetApp.getActive().getSheetByName(name);
   if (!sh) throw new Error("找不到工作表「" + name + "」，請先執行 setup");
   return sh;
+}
+/** 工作表不存在就建立，並補上表頭 */
+function ensureSheet_(def) {
+  const ss = SpreadsheetApp.getActive();
+  const sh = ss.getSheetByName(def.name) || ss.insertSheet(def.name);
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, def.headers.length).setValues([def.headers]).setFontWeight("bold").setBackground("#e6f1ef");
+    sh.setFrozenRows(1);
+  }
 }
 function headers_(sh) {
   return sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(String);

@@ -136,8 +136,11 @@
   })();
   const BUILDINGS = [...new Set(UNITS.map((u) => u.building))];
   const TOTAL_HH = C.totalHouseholds || UNITS.length;
-  const need = Math.floor((C.totalOwners || 0) * (C.consentRule === "1/2" ? 0.5 : 0.75)) + 1;
-  const ruleLabel = C.consentRule === "1/2" ? "1/2" : "3/4";
+  const RATIO = { "1/2": 0.5, "3/4": 0.75, "4/5": 0.8 };
+  const ruleLabel = RATIO[C.consentRule] ? C.consentRule : "4/5";
+  const need = Math.floor((C.totalOwners || 0) * RATIO[ruleLabel]) + 1;
+  const OPTS = T.options.map((o) => o.name);
+  const OPTS_ALL = OPTS.concat(T.optionsUnsure);
 
   /* ---------- 取資料 ---------- */
   async function fetchAdmin(key) {
@@ -153,7 +156,7 @@
     let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
     const pick = (a) => a[Math.floor(rnd() * a.length)];
     const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString(); };
-    const regs = [], surveys = [], signups = [], questions = [];
+    const regs = [], surveys = [], signups = [], questions = [], votes = [];
     UNITS.forEach((u, i) => {
       if (rnd() < 0.3) return;
       const people = rnd() < 0.2 ? 2 : 1;
@@ -180,6 +183,13 @@
       }
     });
     ["施工期間大概要搬出去多久？", "重建後的管理費會不會變很貴？", "如果有人一直不同意怎麼辦？"].forEach((q, i) => questions.push({ 時間: day(i + 1), 問題: q, 棟別: "", 回答: "", 公開: "" }));
+    regs.forEach((r, i) => {
+      if (rnd() < 0.3) return;
+      const first = rnd() < 0.12 ? T.optionsUnsure : OPTS[Math.floor(Math.pow(rnd(), 1.4) * OPTS.length)];
+      votes.push({ 時間: day(1 + i % 6), uid: r.uid, 棟別: r.棟別, 戶別: r.戶別, 身分: r.身分, 最想要: first,
+        也可接受: OPTS.filter((o) => o !== first && rnd() < 0.28).join("；"),
+        原因: rnd() < 0.2 ? pick(["爬樓梯越來越吃力，最希望有電梯。", "怕重建時間拖太久，想先補強。", "由市府主導比較放心。", "全體同意太難了，希望選門檻低一點的。"]) : "" });
+    });
     // 加上本機前台示範模式的資料
     try {
       const db = JSON.parse(localStorage.getItem("nr_demo_db")) || {};
@@ -187,10 +197,11 @@
         看完介紹: r.progress && r.progress.learnDone ? "是" : "", 看過社區狀況: r.progress && r.progress.oursSeen ? "是" : "", 測驗成績: "", 問卷次數: (db.surveys || []).filter((x) => x.uid === r.uid).length, 報名次數: (db.signups || []).filter((x) => x.uid === r.uid).length }));
       (db.tracks || []).forEach((t) => { const r = regs.find((x) => x.uid === t.uid); if (!r) return; if (t.event === "learn_done") r.看完介紹 = "是"; if (t.event === "ours_seen") r.看過社區狀況 = "是"; if (t.event === "quiz_done") r.測驗成績 = t.value; });
       (db.surveys || []).forEach((x) => { const o = { 時間: x.at, uid: x.uid, 棟別: x.building, 戶別: x.unit, 身分: x.role }; Object.entries(x.answers || {}).forEach(([k, v]) => { o[k] = Array.isArray(v) ? v.join("；") : v; }); surveys.push(o); });
+      (db.votes || []).forEach((x) => votes.push({ 時間: x.at, uid: x.uid, 棟別: x.building, 戶別: x.unit, 身分: x.role, 最想要: x.first, 也可接受: (x.accept || []).join("；"), 原因: x.reason }));
       (db.signups || []).forEach((x) => signups.push({ 時間: x.at, uid: x.uid, 說明會id: x.eventId, 說明會名稱: x.eventTitle, 戶別: x.unit, 稱呼: x.name, 人數: x.count }));
       (db.questions || []).forEach((x) => questions.push({ 時間: x.at, 問題: x.question, 棟別: x.building, 回答: "", 公開: "" }));
     } catch (e) { /* ignore */ }
-    return { regs, surveys, questions, signups, events: [], spreadsheetUrl: "" };
+    return { regs, surveys, votes, questions, signups, events: [], spreadsheetUrl: "" };
   }
 
   /* ---------- 登入 ---------- */
@@ -247,13 +258,13 @@
     opts = opts || {};
     let entries = Object.entries(obj);
     if (opts.sort) entries.sort((a, b) => b[1] - a[1]);
-    const max = Math.max(1, ...entries.map((e) => e[1]));
+    const max = opts.max || Math.max(1, ...entries.map((e) => e[1]));
     const denom = opts.denom;
     return `<div class="bars">${entries.map(([k, v]) => {
       const pct = denom ? Math.round((v / denom) * 100) : null;
       return `<div class="lab">${esc(k)}</div>
         <div class="track baseline" data-tip="${esc(k)}：${v} ${opts.unit || "人"}${pct != null ? `（${pct}%）` : ""}" tabindex="0">
-          <div class="bar" style="width:${(v / max) * 82}%"></div><span class="num">${v}</span></div>`;
+          <div class="bar" style="width:${(v / max) * 82}%${v ? "" : ";min-width:0"}"></div><span class="num">${v}</span></div>`;
     }).join("")}</div>
     <details class="tbl"><summary>表格</summary><table><tr><th>項目</th><th>${opts.unit || "人"}數</th>${denom ? "<th>比例</th>" : ""}</tr>
       ${entries.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td>${denom ? `<td>${Math.round((v / denom) * 100)}%</td>` : ""}</tr>`).join("")}</table></details>`;
@@ -291,6 +302,15 @@
     const signups = DATA.signups || [];
     const pending = (DATA.questions || []).filter((q) => !String(q.回答 || "").trim());
 
+    // 方案意願（每人以最新一次為準）
+    const votesAll = latestBy(DATA.votes || []);
+    const votes = votesAll.filter(keep);
+    const voted = new Set(votesAll.map((r) => r.uid));
+    const nv = votes.length;
+    const firstChoice = counts(votes, "最想要", OPTS_ALL);
+    const acceptable = Object.fromEntries(OPTS.map((o) => [o, votes.filter((r) => r.最想要 === o || split(r.也可接受).includes(o)).length]));
+    const reasons = votes.filter((r) => String(r.原因 || "").trim());
+
     // 想法變化（填兩次以上的人）
     let up = 0, down = 0, same = 0;
     latestBy(surveysAll).filter(keep).forEach((r) => {
@@ -306,6 +326,7 @@
       "看完介紹": regs.filter((r) => r.看完介紹 === "是").length,
       "看過社區狀況": regs.filter((r) => r.看過社區狀況 === "是").length,
       "做完測驗": regs.filter((r) => r.測驗成績).length,
+      "選過方案": regs.filter((r) => voted.has(r.uid)).length,
       "填過問卷": regs.filter((r) => Number(r.問卷次數) > 0).length,
       "報名說明會": regs.filter((r) => Number(r.報名次數) > 0).length
     };
@@ -344,6 +365,28 @@
         <div class="card tile"><div class="lab">填過問卷</div><div class="val">${latestBy(surveysAll).length}<small> 人</small></div><div class="note">涵蓋 ${surveyedUnits.size} 戶</div></div>
         <div class="card tile"><div class="lab">待回覆提問</div><div class="val">${pending.length}<small> 則</small></div><div class="note">到試算表「提問」回覆</div></div>
       </div>
+
+      <div class="sect">想選哪個方案</div>
+      <section class="card" style="margin-bottom:14px">
+        <div class="grid g2" style="gap:24px">
+          <div>
+            <h2>最想要的方案</h2>
+            <p class="cap">每人選 1 個，${who}共 ${nv} 人</p>
+            ${barList(firstChoice, { denom: nv || 1, max: nv || 1 })}
+          </div>
+          <div>
+            <h2>可以接受的方案</h2>
+            <p class="cap">「最想要」加上「也可以接受」，可複選。人數最多的，最有機會形成共識。</p>
+            ${barList(acceptable, { denom: nv || 1, max: nv || 1 })}
+          </div>
+        </div>
+        <details class="tbl"><summary>各棟最想要的方案</summary><div style="overflow-x:auto"><table>
+          <tr><th>棟別</th>${OPTS_ALL.map((o) => `<th>${esc(o)}</th>`).join("")}<th>合計</th></tr>
+          ${BUILDINGS.map((b) => { const rows = votes.filter((r) => r.棟別 === b); const c = counts(rows, "最想要", OPTS_ALL); return `<tr><td>${esc(b)}</td>${OPTS_ALL.map((o) => `<td>${c[o]}</td>`).join("")}<td>${rows.length}</td></tr>`; }).join("")}
+        </table></div><p class="cap">各棟人數很少，容易猜出是誰，這張表請不要對外公布。</p></details>
+        <details class="tbl"><summary>大家寫的原因（${reasons.length} 則）</summary>
+          <ul class="list">${reasons.map((r) => `<li>${esc(r.原因)}<div class="m">選「${esc(r.最想要)}」・${esc(r.棟別)}・${esc(r.身分)}・${fmt(r.時間)}</div></li>`).join("") || `<li class="m">還沒有人寫原因。</li>`}</ul></details>
+      </section>
 
       <div class="sect">大家的想法</div>
       <section class="card" style="margin-bottom:14px">

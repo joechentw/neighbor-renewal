@@ -24,6 +24,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # 在 css、js 網址後面加上版本號，更新後手機才不會繼續用舊檔案
+      - name: 加上版本號
+        run: sed -i -E "s#(href|src)=\"([a-z]+\.(css|js))\"#\1=\"\2?v=${GITHUB_SHA::8}\"#g" web/index.html web/admin.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

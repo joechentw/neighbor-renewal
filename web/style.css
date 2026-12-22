@@ -175,6 +175,38 @@ main { max-width: 640px; margin: 0 auto; padding: 16px 16px 32px; outline: none;
 }
 .bignum { font-size: 2rem; font-weight: 800; color: var(--brand); line-height: 1.1; }
 
+/* ---------- options ---------- */
+.tile.wide { grid-column: 1 / -1; min-height: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tablewrap { overflow-x: auto; margin: 0 -6px; }
+.opttable { width: 100%; border-collapse: collapse; font-size: .82rem; line-height: 1.35; }
+.opttable th, .opttable td { padding: 10px 5px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
+.opttable thead th { font-size: .72rem; color: var(--muted); font-weight: 600; }
+.opttable tbody th, .opttable thead th:first-child { text-align: left; }
+.opttable tbody th { font-weight: 700; }
+.opttable td:last-child { min-width: 3.2em; }
+.opttable .q { position: relative; font-size: 1.05rem; font-weight: 800; }
+.opttable .yes { color: var(--ok); }
+.opttable .part { color: var(--ink-2); }
+.opttable .no { color: var(--warn); }
+.opt-card summary { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; list-style: none; }
+.opt-card summary::-webkit-details-marker { display: none; }
+.opt-card .ico { font-size: 1.6rem; line-height: 1.2; }
+.opt-card .s { flex: 1; min-width: 0; }
+.opt-card .t { font-weight: 700; font-size: 1.05rem; }
+.opt-card .d { font-size: .85rem; color: var(--ink-2); }
+.opt-card .chev { color: var(--brand); transition: transform .2s; }
+.opt-card[open] .chev { transform: rotate(180deg); }
+.opt-card[open] summary { margin-bottom: 14px; }
+.pc { margin: 0 0 12px; }
+.pc ul { margin: 4px 0 0; padding-left: 1.2em; }
+.pc li { margin-bottom: 4px; }
+.pros b { color: var(--ok); }
+.cons b { color: var(--warn); }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0 0 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: .92rem; }
+.facts dt { font-weight: 700; white-space: nowrap; }
+.facts dd { margin: 0; }
+
 /* ---------- quiz ---------- */
 .quiz-q { font-size: 1.15rem; font-weight: 700; line-height: 1.55; margin: 6px 0 18px; }
 .tf { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

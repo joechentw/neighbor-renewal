@@ -44,11 +44,13 @@ python -m http.server 8765 --directory web
 1. `communityName`：社區名稱
 2. `organizer`：你的姓名、聯絡方式、利害關係說明（**請據實寫**，這是鄰居信任的基礎）
 3. `buildings` 或 `units`：戶別清單。門牌不是「每層 2 戶」的話，直接在 `units` 列出每一戶
-4. `assessment`：四棟的 ID 值。還不想公開就留 `null`，網站會顯示「待說明會公布」
+4. `assessment`：各棟的 ID 值。還不想公開就留 `null`，網站會顯示「待說明會公布」
 5. `eligibility`：四項條件的目前狀態（`yes`、`no` 或 `pending`）
-6. `consentRule`：一般自行劃定更新單元填 `"3/4"`；位於依都更條例第 7 條劃定的更新地區填 `"1/2"`
+6. `consentRule`（都更條例第 37 條）：不在更新地區內、自行劃定更新單元填 `"4/5"`；在政府劃定的更新地區內填 `"3/4"`；屬於第 7 條迅行劃定的更新地區填 `"1/2"`
 
 也請你以專業角度核對一次 `content.js` 的法規內容（依據是 114.05.09 修訂版細部計畫和 113.11.13 修正的都更條例）。
+
+「方案比較」頁的六個方案在 `content.js` 的 `options`。補助金額和期限每年會重新公告，修改後請一起更新 `optionsChecked`（查核日期）。頁面連結是 `https://joechentw.github.io/neighbor-renewal/?p=options`，可以直接貼到 LINE 群組。
 
 ---
 
@@ -60,7 +62,7 @@ python -m http.server 8765 --directory web
 4. 上方函式下拉選單選 `setup`，按「執行」
    - 第一次會要求授權。看到「Google 尚未驗證這個應用程式」時，按「進階 → 前往（不安全）」。這是你自己的程式，只存取這份試算表
 5. 執行完，下方「執行紀錄」會顯示**管理後台密碼（ADMIN_KEY）**，請抄下來
-6. 回到試算表，會看到 6 個工作表：住戶登記、問卷、提問、說明會、報名、行為紀錄
+6. 回到試算表，會看到 7 個工作表：住戶登記、問卷、方案意願、提問、說明會、報名、行為紀錄
 7. 回到 Apps Script，按右上「部署 → 新增部署作業」
    - 類型：**網頁應用程式**
    - 執行身分：**我**
@@ -125,7 +127,7 @@ python -m http.server 8765 --directory web
 | 6 匿名提問 | `https://liff.line.me/你的LIFF_ID?p=ask` | `https://joechentw.github.io/neighbor-renewal/?p=ask` |
 
 ### 4-4 宣傳
-- LINE Official Account Manager 可以下載加好友的 QR Code，印成海報貼在四棟的電梯、信箱
+- LINE Official Account Manager 可以下載加好友的 QR Code，印成海報貼在各棟樓梯間、信箱
 - 一戶有多位所有權人時，請**每位所有權人各自登記**，「願意的所有權人」人數才會準確
 
 ---
