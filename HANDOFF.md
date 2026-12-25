@@ -1,7 +1,7 @@
 # 接續紀錄（2026-12-25）
 
 > 這個 repo 是公開的。不要把金鑰、密碼、住戶資料、未公開的試算寫進任何會提交的檔案。
-> 試算草稿與詳細紀錄放在 `drafts/`，已被 `.gitignore` 排除，要自己搬到新電腦。搬好後先讀 `drafts/HANDOFF.md`。
+> 試算草稿與詳細紀錄放在 `drafts/`，這是另一個私人 repo（git submodule），需要發起人的 GitHub 權限。抓下來後先讀 `drafts/HANDOFF.md`。
 
 ## 專案是什麼
 
@@ -28,7 +28,7 @@
 - 管理密碼（ADMIN_KEY）由 `setup` 產生，只存在 Apps Script 的指令碼屬性，不寫進檔案
 - 前台只公開參與戶數，不公開任何人或任何棟的立場
 - 同意門檻在確認是否位於更新地區之前，先用最高的 4/5
-- `drafts/` 不提交、不發布，除非發起人明確同意
+- `drafts/` 的內容只提交到私人 repo，不放進這個公開 repo、不發布，除非發起人明確同意
 
 ## 還沒完成的事
 
@@ -46,10 +46,13 @@
 需要 Git 和 Python 3，沒有其他套件要安裝。
 
 ```bash
-git clone https://github.com/joechentw/neighbor-renewal.git
+git clone --recurse-submodules https://github.com/joechentw/neighbor-renewal.git
 cd neighbor-renewal
+git -C drafts switch main
 python3 -m http.server 8765 --directory web
 ```
+
+沒有私人 repo 權限時，拿掉 `--recurse-submodules`，並略過 `git -C drafts` 那行，網站一樣可以執行。
 
 Windows 把 `python3` 換成 `python`。然後打開：
 
@@ -57,6 +60,10 @@ Windows 把 `python3` 換成 `python`。然後打開：
 - 後台 http://localhost:8765/admin.html
 
 只有要重新產生圖文選單圖片時，才需要 `pip install pillow`，再執行 `line/make_richmenu.py`。這支程式使用 Windows 內建的微軟正黑體，在 macOS 或 Linux 要先改字型路徑。
+
+## 修改 drafts/
+
+`drafts/` 要分開提交：先在 `drafts/` 裡 commit 並 push，再回到專案根目錄 `git add drafts`，commit 並 push。
 
 ## 發布
 

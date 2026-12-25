@@ -1,0 +1,4 @@
+[submodule "drafts"]
+	path = drafts
+	url = https://github.com/joechentw/neighbor-renewal-private.git
+	branch = main
