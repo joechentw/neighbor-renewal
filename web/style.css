@@ -299,3 +299,18 @@ select:focus, input:focus, textarea:focus { outline: 3px solid rgba(15, 94, 90, 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ---------- 推動步驟 ---------- */
+.steps { list-style: none; margin: 0; padding: 0; }
+.steps li { position: relative; padding-left: 46px; }
+.steps li::before { content: ""; position: absolute; left: 16px; top: 18px; bottom: -18px; width: 2px; background: var(--line); }
+.steps li:last-child::before { display: none; }
+.steps .no {
+  position: absolute; left: 0; top: 14px; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 800;
+  background: var(--paper); color: var(--brand); border: 2px solid var(--brand);
+}
+.steps .now .no { background: var(--brand); color: #fff; }
+.steps .now .card { box-shadow: 0 0 0 2px var(--brand); }
+.steps .sign { font-size: .85rem; color: var(--ink-2); padding: 8px 12px; border-radius: 10px; background: var(--brand-2); }
+.steps .sign.signed { background: var(--warn-2); color: var(--ink); }

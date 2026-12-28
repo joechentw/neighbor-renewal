@@ -200,7 +200,7 @@
   }
 
   /* ---------- 路由 ---------- */
-  const routes = { home, learn, ours, options, quiz, survey, events, ask, privacy };
+  const routes = { home, learn, steps, ours, options, quiz, survey, events, ask, privacy };
   function currentRoute() {
     const h = location.hash.replace(/^#/, "") || "home";
     const [name, arg] = h.split("/");
@@ -220,6 +220,7 @@
    * ==================================================================== */
   function home() {
     const reg = state.reg;
+    const org = C.organizer || {};
     const reached = PUB.reachedHouseholds;
     const pct = reached == null ? 0 : Math.round((reached / TOTAL_HH) * 100);
     const now = new Date();
@@ -227,6 +228,7 @@
 
     const tiles = [
       { href: "#options", ico: "⚖️", t: "方案比較：你想怎麼做？", d: `重建、補強、裝電梯…${T.options.length} 種選擇的優缺點，選出你想要的`, done: !!state.vote, wide: true, hl: !state.vote },
+      { href: "#steps", ico: "🪜", t: "推動步驟：會怎麼進行？", d: `從討論到搬回新家的 ${T.steps.length} 個步驟，每一步要做什麼`, done: false, wide: true },
       { href: "#learn/0", ico: "📖", t: "3 分鐘看懂", d: `${T.cards.length} 張圖卡，看懂防災型都更`, done: state.learnDone },
       { href: "#ours", ico: "🏢", t: "我們社區的狀況", d: "耐震評估結果與申請條件", done: state.oursSeen },
       { href: "#quiz", ico: "❓", t: "迷思破解", d: `${T.quiz.length} 題是非題，你答對幾題？`, done: !!state.quiz },
@@ -246,6 +248,14 @@
              <p class="muted" style="margin-top:8px">不用填姓名。不登記也可以先看說明。</p>`}
       </section>
 
+      ${org.message && org.message.length ? `
+      <section class="card">
+        <h2>給鄰居的話</h2>
+        ${org.message.map((p) => `<p>${esc(p)}</p>`).join("")}
+        <p class="muted">${esc(org.name)}（${esc(org.role)}）<br><a href="#ours">為什麼土地分不開？</a></p>
+      </section>` : ""}
+
+      ${DEMO ? "" : `
       <section class="card">
         <div class="progress-head">
           <b>社區參與進度</b>
@@ -253,7 +263,7 @@
         </div>
         <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
         <p class="muted" style="margin-top:8px">已經有 ${reached == null ? "—" : reached} 戶看過說明或留下想法。這裡只公開參與戶數，不公開任何人的立場。</p>
-      </section>
+      </section>`}
 
       <nav class="tiles" aria-label="功能選單">
         ${tiles.map((x) => `
@@ -336,6 +346,41 @@
   /* ====================================================================
    * 我們社區的狀況
    * ==================================================================== */
+  function steps() {
+    const k = consentNeeded();
+    const need = `${k.label}${k.n ? `（${k.n} 位所有權人中要有 ${k.need} 位），面積也要超過 ${k.label}` : ""}`;
+    view().innerHTML = `
+      ${backLink}
+      <h1 class="page-title">推動步驟：會怎麼進行？</h1>
+      <p class="page-lead">以都市更新重建為例。同意的人數和面積要達到門檻，才會往下走，不需要全體同意。</p>
+      <ol class="steps">
+        ${T.steps.map((s, i) => {
+          const now = i + 1 === T.stepNow;
+          return `<li class="${now ? "now" : ""}"${now ? ` aria-current="step"` : ""}>
+            <span class="no" aria-hidden="true">${i + 1}</span>
+            <div class="card">
+              ${now ? `<span class="badge ok">我們在這一步</span>` : ""}
+              <h2>${esc(s.title)}</h2>
+              <p>${esc(s.what)}</p>
+              <p><b>你要做的：</b>${esc(s.you)}</p>
+              ${s.sign ? `<p class="sign${s.signed ? " signed" : ""}">${s.signed ? "✍️ " : ""}${esc(s.sign.replace("{門檻}", need))}</p>` : ""}
+            </div>
+          </li>`;
+        }).join("")}
+      </ol>
+      <section class="card">
+        <h2>要多久？</h2>
+        <p>從開始討論到搬回新家，通常要好幾年。最難預估的是凝聚共識的時間，所以現在沒辦法給確定的日期。</p>
+        <p class="muted">補強、裝電梯等不拆房子的方案，步驟比較少，請看「方案比較」。</p>
+      </section>
+      <a class="btn primary block" href="#survey">說出我的想法 →</a>
+      <a class="btn ghost block" href="#ask" style="margin-top:10px">我有問題想問</a>
+    `;
+  }
+
+  /* ====================================================================
+   * 我們社區
+   * ==================================================================== */
   function ours() {
     if (!state.oursSeen) { state.oursSeen = true; save(); track("ours_seen"); }
     const a = C.assessment || {};
@@ -367,6 +412,12 @@
       ${backLink}
       <h1 class="page-title">我們社區的狀況</h1>
       <p class="page-lead">各棟的耐震評估結果，以及申請防災型都更的條件。</p>
+
+      ${C.sharedLand && C.sharedLand.length ? `
+      <section class="card">
+        <h2>我們共有同一塊土地</h2>
+        ${C.sharedLand.map((p) => `<p>${esc(p)}</p>`).join("")}
+      </section>` : ""}
 
       <section class="card">
         <h2>耐震評估結果${a.type ? `（${esc(a.type)}）` : ""}</h2>
